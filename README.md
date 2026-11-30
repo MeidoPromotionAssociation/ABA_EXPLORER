@@ -2,15 +2,13 @@
 
 [Disclaimer/How to Dev/Credit/KISS Rule](#how-to-dev)
 
-![Github All Releases](https://img.shields.io/github/downloads/MeidoPromotionAssociation/ABA_EXPLORER/total.svg)
-
-![Ask DeepWiki](https://deepwiki.com/badge.svg)
+![Github All Releases](https://img.shields.io/github/downloads/MeidoPromotionAssociation/ABA_EXPLORER/total.svg) [![Ask DeepWiki](https://img.shields.io/badge/Ask_DeepWiki-blue)](https://deepwiki.com/MeidoPromotionAssociation/ABA_EXPLORER)
 
 ---
 
 ## English
 
-An ABA container browser for [KCES](https://kces.jp/) and KCES2, used to inspect the internal structure of `.aba` files, unpack and pack them, and convert the extracted assets into common formats.
+An ABA container browser for [KCES](https://kces.jp/) and [KCES2](https://crc3d3.jp/kces2.html), used to inspect the internal structure of `.aba` files, unpack and pack them, and convert the extracted assets into common formats.
 
 It is a sibling project of [KCES MOD EDITOR](https://github.com/MeidoPromotionAssociation/KCES_MOD_EDITOR): KCES MOD EDITOR handles editing of individual formats, while this tool handles packing and unpacking the containers themselves.
 
@@ -103,7 +101,7 @@ Releases: <https://github.com/MeidoPromotionAssociation/ABA_EXPLORER/releases>
 
 ## 简体中文
 
-[KCES](https://kces.jp/) 以及 KCES2 的 ABA 容器浏览器，用于查看 `.aba` 内部结构、解包与打包，并把提取出的资源转换为通用格式
+[KCES](https://kces.jp/) 以及 [KCES2](https://crc3d3.jp/kces2.html) 的 ABA 容器浏览器，用于查看 `.aba` 内部结构、解包与打包，并把提取出的资源转换为通用格式
 
 是 [KCES MOD EDITOR](https://github.com/MeidoPromotionAssociation/KCES_MOD_EDITOR) 的兄弟项目：KCES MOD EDITOR 负责单个格式的编辑，本工具负责打包和解包容器本身。
 
@@ -197,7 +195,7 @@ Releases: <https://github.com/MeidoPromotionAssociation/ABA_EXPLORER/releases>
 
 ## 日本語
 
-[KCES](https://kces.jp/) および KCES2 の ABA コンテナブラウザーです。`.aba` の内部構造の閲覧、アンパックとパック、そして抽出したリソースの汎用フォーマットへの変換を行えます
+[KCES](https://kces.jp/) および [KCES2](https://crc3d3.jp/kces2.html) の ABA コンテナブラウザーです。`.aba` の内部構造の閲覧、アンパックとパック、そして抽出したリソースの汎用フォーマットへの変換を行えます
 
 [KCES MOD EDITOR](https://github.com/MeidoPromotionAssociation/KCES_MOD_EDITOR) の姉妹プロジェクトです：KCES MOD EDITOR が個別フォーマットの編集を担当し、本ツールはコンテナ自体のパックとアンパックを担当します。
 
