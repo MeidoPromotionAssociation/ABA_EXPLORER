@@ -63,6 +63,16 @@ export function Targets(path: string): $CancellablePromise<$models.ConvertTarget
     });
 }
 
+/**
+ * UnsupportedHint 返回文件不支持转换的原因代码，空串表示没有已知的不支持原因
+ * COM3D2 TEX 与 KCES 原生对象都使用 .tex 后缀，按 CM3D2_TEX 魔数区分并给出明确提示
+ * UnsupportedHint returns a reason code when a file is a known unsupported format, or an empty string otherwise
+ * COM3D2 TEX and KCES native objects both use the .tex suffix, so the CM3D2_TEX magic distinguishes them and drives the hint
+ */
+export function UnsupportedHint(path: string): $CancellablePromise<string> {
+    return $Call.ByID(4161930031, path);
+}
+
 // Private type creation functions
 const $$createType0 = $models.ConvertOutcome.createFrom;
 const $$createType1 = $Create.Array($$createType0);

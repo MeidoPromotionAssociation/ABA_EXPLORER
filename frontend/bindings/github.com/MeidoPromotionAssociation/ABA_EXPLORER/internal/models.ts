@@ -342,11 +342,6 @@ export class AbaOverview {
     "hasDirectoryInfo": boolean;
 
     /**
-     * 块目录 16 字节哈希的十六进制 / Hex of the 16-byte block-directory hash
-     */
-    "hash": string;
-
-    /**
      * 压缩数据区总字节数 / Total compressed data-area bytes
      */
     "compressedData": number;
@@ -409,9 +404,6 @@ export class AbaOverview {
         if (!("hasDirectoryInfo" in $$source)) {
             this["hasDirectoryInfo"] = false;
         }
-        if (!("hash" in $$source)) {
-            this["hash"] = "";
-        }
         if (!("compressedData" in $$source)) {
             this["compressedData"] = 0;
         }
@@ -435,18 +427,18 @@ export class AbaOverview {
      * Creates a new AbaOverview instance from a string or object.
      */
     static createFrom($$source: any = {}): AbaOverview {
-        const $$createField14_0 = $$createType1;
-        const $$createField15_0 = $$createType3;
-        const $$createField16_0 = $$createType5;
+        const $$createField13_0 = $$createType1;
+        const $$createField14_0 = $$createType3;
+        const $$createField15_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("blocks" in $$parsedSource) {
-            $$parsedSource["blocks"] = $$createField14_0($$parsedSource["blocks"]);
+            $$parsedSource["blocks"] = $$createField13_0($$parsedSource["blocks"]);
         }
         if ("directories" in $$parsedSource) {
-            $$parsedSource["directories"] = $$createField15_0($$parsedSource["directories"]);
+            $$parsedSource["directories"] = $$createField14_0($$parsedSource["directories"]);
         }
         if ("serializedFiles" in $$parsedSource) {
-            $$parsedSource["serializedFiles"] = $$createField16_0($$parsedSource["serializedFiles"]);
+            $$parsedSource["serializedFiles"] = $$createField15_0($$parsedSource["serializedFiles"]);
         }
         return new AbaOverview($$parsedSource as Partial<AbaOverview>);
     }

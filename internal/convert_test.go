@@ -5,9 +5,11 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	serializationCRC3D3 "github.com/MeidoPromotionAssociation/MeidoSerialization/v2/serialization/CRC3D3"
+	"github.com/MeidoPromotionAssociation/MeidoSerialization/v2/serialization/KCES/aba"
 	"github.com/MeidoPromotionAssociation/MeidoSerialization/v2/serialization/KCES/msgpack"
 	CRC3D3Service "github.com/MeidoPromotionAssociation/MeidoSerialization/v2/service/CRC3D3"
 )
@@ -161,5 +163,126 @@ func TestNeimpJSONDetection(t *testing.T) {
 	}
 	if supportsJsonConversion("table.neimp.json") {
 		t.Error("supportsJsonConversion(.neimp.json) = true, want false, a JSON form is not a conversion input")
+	}
+}
+
+// TestStandaloneObjectDefaultOutputNames 检查 2.6.0 的 .<type>.mskces 复合后缀在默认输出命名里被整体剥掉
+// 2.6.0 起独立对象改名为 <name>.<type>.mskces，转换产物应当落在 <name>.png / <name>.glb / <name>.<audio> 上，
+// 而不是把 .<type> 留在文件名里；JSON 仍按约定追加在完整原生文件名之后
+// TestStandaloneObjectDefaultOutputNames checks the .<type>.mskces compound suffix from 2.6.0 is stripped whole in default output names
+// Since 2.6.0 standalone objects are named <name>.<type>.mskces, so media outputs must land on <name>.png / <name>.glb / <name>.<audio>
+// rather than keeping .<type> in the file name, while JSON still appends after the complete native file name
+func TestStandaloneObjectDefaultOutputNames(t *testing.T) {
+	object, err := aba.NewNativeTexture2DObject("sample", 1, 1, []byte{255, 0, 0, 255})
+	if err != nil {
+		t.Fatalf("build a sample Texture2D object: %v", err)
+	}
+	encoded, err := aba.EncodeNativeUnityObject(object)
+	if err != nil {
+		t.Fatalf("encode the sample Texture2D object: %v", err)
+	}
+	textureDir := filepath.Join(t.TempDir(), "Texture2D")
+	if err := os.MkdirAll(textureDir, 0755); err != nil {
+		t.Fatalf("create the Texture2D directory: %v", err)
+	}
+	input := filepath.Join(textureDir, "sample.texture2d.mskces")
+	if err := os.WriteFile(input, encoded, 0644); err != nil {
+		t.Fatalf("write the sample Texture2D object: %v", err)
+	}
+
+	service := NewConvertService()
+	keys := make(map[string]bool)
+	for _, target := range service.Targets(input) {
+		keys[target.Key] = true
+	}
+	if !keys[targetPng] || !keys[targetJson] {
+		t.Fatalf("Targets(%q) = %v, want png and json", input, keys)
+	}
+
+	ctx := context.Background()
+	written, err := service.Convert(ctx, input, targetPng, "")
+	if err != nil {
+		t.Fatalf("Convert(%q, png): %v", input, err)
+	}
+	if want := filepath.Join(textureDir, "sample.png"); written != want {
+		t.Errorf("default png output = %q, want %q", written, want)
+	}
+	if info, err := os.Stat(written); err != nil || info.Size() == 0 {
+		t.Fatalf("png output %q is missing or empty: %v", written, err)
+	}
+
+	jsonPath, err := service.Convert(ctx, input, targetJson, "")
+	if err != nil {
+		t.Fatalf("Convert(%q, json): %v", input, err)
+	}
+	if want := input + ".json"; jsonPath != want {
+		t.Errorf("default json output = %q, want %q", jsonPath, want)
+	}
+	if info, err := os.Stat(jsonPath); err != nil || info.Size() == 0 {
+		t.Fatalf("json output %q is missing or empty: %v", jsonPath, err)
+	}
+}
+
+// TestBatchOutputPathStripsStandaloneSuffix 检查批量转换的输出基名对 .mskces 复合后缀的处理
+// TestBatchOutputPathStripsStandaloneSuffix checks batch output stems strip the .mskces compound suffix
+func TestBatchOutputPathStripsStandaloneSuffix(t *testing.T) {
+	outDir := t.TempDir()
+	cases := []struct {
+		input  string
+		target string
+		want   string
+	}{
+		{filepath.Join("Texture2D", "sample.texture2d.mskces"), targetPng, "sample.png"},
+		{filepath.Join("Sprite", "icon.tex"), targetPng, "icon.png"},
+		{filepath.Join("Mesh", "body.mmesh"), targetGlb, "body.glb"},
+		{filepath.Join("AudioClip", "voice.audioclip.mskces"), targetAudio, "voice"},
+		{filepath.Join("TextAsset", "table.nei"), targetCsv, "table.csv"},
+		{filepath.Join("Material", "body.material.mskces"), targetJson, "body.material.mskces.json"},
+	}
+	for _, testCase := range cases {
+		got := filepath.Base(batchOutputPath(outDir, testCase.input, testCase.target))
+		if got != testCase.want {
+			t.Errorf("batchOutputPath(%q, %q) = %q, want %q", testCase.input, testCase.target, got, testCase.want)
+		}
+	}
+}
+
+// TestCom3D2TexIsReportedUnsupported 检查 CM3D2_TEX 魔数的 .tex 被明确标为不支持
+// 它与 KCES 原生 Texture2D/Sprite 共用 .tex 后缀，按魔数区分后前端才能给出准确提示而不是笼统的无转换目标
+// TestCom3D2TexIsReportedUnsupported checks a .tex with the CM3D2_TEX magic is reported as unsupported
+// It shares the .tex suffix with KCES native Texture2D/Sprite, and detecting it by magic lets the frontend show an accurate hint instead of a generic no-target message
+func TestCom3D2TexIsReportedUnsupported(t *testing.T) {
+	// CM3D2_TEX 按 .NET 字符串存储：1 字节长度前缀 + ASCII 签名
+	// CM3D2_TEX is stored as a .NET string: a one-byte length prefix followed by the ASCII signature
+	com3d2Tex := filepath.Join(t.TempDir(), "body.tex")
+	if err := os.WriteFile(com3d2Tex, append([]byte{9}, []byte("CM3D2_TEX")...), 0644); err != nil {
+		t.Fatalf("write the COM3D2 TEX sample: %v", err)
+	}
+
+	service := NewConvertService()
+	if hint := service.UnsupportedHint(com3d2Tex); hint != UnsupportedHintCom3D2Tex {
+		t.Errorf("UnsupportedHint(COM3D2 TEX) = %q, want %q", hint, UnsupportedHintCom3D2Tex)
+	}
+	if targets := service.Targets(com3d2Tex); len(targets) != 0 {
+		t.Errorf("Targets(COM3D2 TEX) = %+v, want none", targets)
+	}
+	if _, err := service.Convert(context.Background(), com3d2Tex, targetPng, ""); err == nil || !strings.Contains(err.Error(), "COM3D2 TEX") {
+		t.Errorf("Convert(COM3D2 TEX) error = %v, want a COM3D2 TEX unsupported error", err)
+	}
+
+	object, err := aba.NewNativeTexture2DObject("sample", 1, 1, []byte{255, 0, 0, 255})
+	if err != nil {
+		t.Fatalf("build a sample Texture2D object: %v", err)
+	}
+	encoded, err := aba.EncodeNativeUnityObject(object)
+	if err != nil {
+		t.Fatalf("encode the sample Texture2D object: %v", err)
+	}
+	nativeTex := filepath.Join(t.TempDir(), "sample.tex")
+	if err := os.WriteFile(nativeTex, encoded, 0644); err != nil {
+		t.Fatalf("write the KCES native Texture2D sample: %v", err)
+	}
+	if hint := service.UnsupportedHint(nativeTex); hint != "" {
+		t.Errorf("UnsupportedHint(KCES native .tex) = %q, want empty", hint)
 	}
 }

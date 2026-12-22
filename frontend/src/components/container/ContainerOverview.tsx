@@ -97,12 +97,6 @@ const ContainerOverview: React.FC<{ overview: AbaOverview }> = ({overview}) => {
                                     assets: formatNumber(overview.assetCount),
                                 }),
                             },
-                            {
-                                key: "hash",
-                                label: t("ContainerPage.hash"),
-                                children: <Text className="mono" copyable ellipsis>{overview.hash}</Text>,
-                                span: 2,
-                            },
                         ]}
                     />
                 ),

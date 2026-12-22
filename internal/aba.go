@@ -61,7 +61,6 @@ type AbaOverview struct {
 	MetadataCompressed  uint32              `json:"metadataCompressed"`  // 块目录元数据压缩后大小 / Compressed block-directory metadata size
 	MetadataRaw         uint32              `json:"metadataRaw"`         // 块目录元数据解压后大小 / Decompressed block-directory metadata size
 	HasDirectoryInfo    bool                `json:"hasDirectoryInfo"`    // 是否组合保存块与目录信息 / Whether block and directory info are combined
-	Hash                string              `json:"hash"`                // 块目录 16 字节哈希的十六进制 / Hex of the 16-byte block-directory hash
 	CompressedData      int64               `json:"compressedData"`      // 压缩数据区总字节数 / Total compressed data-area bytes
 	Blocks              []AbaBlock          `json:"blocks"`              // 数据块列表 / Data block list
 	Directories         []AbaDirectory      `json:"directories"`         // 目录条目列表 / Directory entry list
@@ -204,7 +203,6 @@ func (s *AbaExplorerService) Inspect(path string) (*AbaOverview, error) {
 		MetadataCompressed:  header.FSHeader.CompressedSize,
 		MetadataRaw:         header.FSHeader.DecompressedSize,
 		HasDirectoryInfo:    header.FSHeader.Flags&0x40 != 0,
-		Hash:                hex.EncodeToString(abaFile.BlockInfo.Hash[:]),
 		Blocks:              make([]AbaBlock, 0, len(abaFile.BlockInfo.BlockInfos)),
 		Directories:         make([]AbaDirectory, 0, len(abaFile.BlockInfo.DirectoryInfos)),
 		SerializedFiles:     []AbaSerializedFile{},

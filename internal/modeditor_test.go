@@ -58,8 +58,12 @@ func TestCanOpenInModEditor(t *testing.T) {
 	}
 
 	// 解包产物里的原始 Unity 对象与图片没有编辑页面，裸 .bytes 也不能当成 maid_collider
+	// 2.6.0 起独立对象名为 <name>.<type>.mskces，Sprite 与 Texture2D 共用 .tex，这些都不能交给编辑器
+	// Raw Unity objects and images in unpack output have no editor page, and a bare .bytes cannot pass as maid_collider
+	// Since 2.6.0 standalone objects are named <name>.<type>.mskces, Sprite and Texture2D share .tex, and none of them go to the editor
 	rejected := []string{
-		"texture.texture2d", "mesh.mmesh", "clip.anm", "sprite.sprite",
+		"texture.texture2d", "texture.texture2d.mskces", "sprite.tex", "sprite.sprite.mskces",
+		"mesh.mmesh", "clip.anm", "sprite.sprite", "material.material.mskces", "voice.audioclip.mskces",
 		"object.bytes", "image.png", "sound.wav", "notes.txt", "app.exe",
 		"container.aba", "catalog.ct", ".menuassets",
 	}

@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	serializationCOM3D2 "github.com/MeidoPromotionAssociation/MeidoSerialization/v2/serialization/COM3D2"
+	"github.com/MeidoPromotionAssociation/MeidoSerialization/v2/serialization/binaryio/stream"
 	CRC3D3Service "github.com/MeidoPromotionAssociation/MeidoSerialization/v2/service/CRC3D3"
 	KCESService "github.com/MeidoPromotionAssociation/MeidoSerialization/v2/service/KCES"
 )
@@ -27,6 +29,14 @@ const (
 	targetGlb   = "glb"
 	targetAudio = "audio"
 	targetCsv   = "csv"
+)
+
+// 不支持转换的已知格式代码，前端按代码显示对应语言的提示
+// Reason codes for known unsupported formats, which the frontend localizes
+const (
+	// UnsupportedHintCom3D2Tex 表示文件魔数为 CM3D2_TEX 的 COM3D2 TEX，本应用只处理 KCES 原生 Texture2D/Sprite
+	// UnsupportedHintCom3D2Tex marks a COM3D2 TEX whose magic is CM3D2_TEX, since this app only handles KCES native Texture2D/Sprite
+	UnsupportedHintCom3D2Tex = "com3d2_tex"
 )
 
 // ConvertService 把解包产物与 KCES 原生文件转换为通用格式，全部直接调用 MeidoSerialization 的 service 包
@@ -78,6 +88,31 @@ func (s *ConvertService) Targets(path string) []ConvertTarget {
 		targets = append(targets, ConvertTarget{Key: targetJson, Ext: ".json"})
 	}
 	return targets
+}
+
+// UnsupportedHint 返回文件不支持转换的原因代码，空串表示没有已知的不支持原因
+// COM3D2 TEX 与 KCES 原生对象都使用 .tex 后缀，按 CM3D2_TEX 魔数区分并给出明确提示
+// UnsupportedHint returns a reason code when a file is a known unsupported format, or an empty string otherwise
+// COM3D2 TEX and KCES native objects both use the .tex suffix, so the CM3D2_TEX magic distinguishes them and drives the hint
+func (s *ConvertService) UnsupportedHint(path string) string {
+	if isCOM3D2TexFile(path) {
+		return UnsupportedHintCom3D2Tex
+	}
+	return ""
+}
+
+// isCOM3D2TexFile 判断文件头是否以 CM3D2_TEX 魔数开头
+// 签名用库的 BinaryReader.ReadString 读取，与 serialization/COM3D2 读 .tex 的方式保持一致
+// isCOM3D2TexFile reports whether the file starts with the CM3D2_TEX signature
+// The signature is read with the library's BinaryReader.ReadString, matching how serialization/COM3D2 reads .tex files
+func isCOM3D2TexFile(path string) bool {
+	file, err := os.Open(path)
+	if err != nil {
+		return false
+	}
+	defer file.Close()
+	signature, err := stream.NewBinaryReader(file).ReadString()
+	return err == nil && signature == serializationCOM3D2.TexSignature
 }
 
 // supportsJsonConversion 判断文件是否有对应的结构化 JSON 转换服务
@@ -153,22 +188,27 @@ func (s *ConvertService) convertToJson(ctx context.Context, path string, outPath
 // Convert converts one file for a target key and writes next to the input using the target's default naming when outPath is empty
 func (s *ConvertService) Convert(ctx context.Context, path string, target string, outPath string) (string, error) {
 	outPath = strings.TrimSpace(outPath)
+	// COM3D2 TEX 不支持任何目标，批量转换里也要给出明确原因而不是按目标逐个报解析失败
+	// COM3D2 TEX supports no target, so batch conversions must report the real reason instead of a per-target parse failure
+	if isCOM3D2TexFile(path) {
+		return "", fmt.Errorf("COM3D2 TEX is not supported: %s", path)
+	}
 	switch target {
 	case targetPng:
 		if outPath == "" {
-			outPath = replaceExt(path, ".png")
+			outPath = KCESService.NativeUnityMediaBasePath(path) + ".png"
 		}
 		return outPath, s.convertToImage(ctx, path, outPath)
 	case targetGlb:
 		if outPath == "" {
-			outPath = replaceExt(path, ".glb")
+			outPath = KCESService.NativeUnityMediaBasePath(path) + ".glb"
 		}
 		return outPath, s.convertToGltf(ctx, path, outPath)
 	case targetAudio:
 		return s.convertAudio(ctx, path, outPath)
 	case targetCsv:
 		if outPath == "" {
-			outPath = replaceExt(path, ".csv")
+			outPath = KCESService.NativeUnityMediaBasePath(path) + ".csv"
 		}
 		return outPath, (&KCESService.DataService{}).ConvertNeiToCSV(path, outPath)
 	case targetJson:
@@ -213,25 +253,23 @@ func (s *ConvertService) ConvertBatch(ctx context.Context, paths []string, targe
 	return outcomes, nil
 }
 
-// replaceExt 用新扩展名替换路径的最后一层扩展名 / replaceExt swaps the last extension of a path for a new one
-func replaceExt(path string, ext string) string {
-	return strings.TrimSuffix(path, filepath.Ext(path)) + ext
-}
-
 // batchOutputPath 为批量转换在输出目录内构造目标路径，JSON 追加扩展名而媒体格式替换扩展名
+// 媒体基名走 NativeUnityMediaBasePath，2.6.0 起的 .<type>.mskces 复合后缀（如 voice.audioclip.mskces）会整体剥掉，
+// 产出 voice.ogg 而不是 voice.audioclip.ogg；JSON 仍按约定追加在完整原生文件名之后
 // batchOutputPath builds the destination inside the output directory for a batch conversion, appending the extension for JSON and replacing it for media formats
+// The media stem goes through NativeUnityMediaBasePath so the .<type>.mskces compound suffix added in 2.6.0 (such as voice.audioclip.mskces)
+// is stripped whole, yielding voice.ogg instead of voice.audioclip.ogg, while JSON still appends after the complete native file name
 func batchOutputPath(outDir string, inputPath string, target string) string {
-	base := filepath.Base(inputPath)
-	switch target {
-	case targetJson:
-		return filepath.Join(outDir, base+".json")
-	case targetAudio:
+	if target == targetJson {
+		return filepath.Join(outDir, filepath.Base(inputPath)+".json")
+	}
+	stem := filepath.Base(KCESService.NativeUnityMediaBasePath(inputPath))
+	if target == targetAudio {
 		// 音频扩展名要等探测结果，先给出无扩展名的基名，convertAudio 会补齐
 		// The audio extension depends on detection, so the stem goes out bare and convertAudio completes it
-		return filepath.Join(outDir, strings.TrimSuffix(base, filepath.Ext(base)))
-	default:
-		return filepath.Join(outDir, strings.TrimSuffix(base, filepath.Ext(base))+"."+target)
+		return filepath.Join(outDir, stem)
 	}
+	return filepath.Join(outDir, stem+"."+target)
 }
 
 // convertToImage 把原生 Texture2D 或 Sprite 导出为 PNG / convertToImage exports a native Texture2D or Sprite to PNG
@@ -271,7 +309,7 @@ func (s *ConvertService) convertAudio(ctx context.Context, path string, outPath 
 		return "", err
 	}
 	if outPath == "" {
-		outPath = replaceExt(path, extension)
+		outPath = KCESService.NativeUnityMediaBasePath(path) + extension
 	} else if filepath.Ext(outPath) == "" {
 		outPath += extension
 	}

@@ -67,9 +67,6 @@ func TestInspectContainerSamples(t *testing.T) {
 			if len(overview.Directories) == 0 {
 				t.Error("no directory entries reported")
 			}
-			if len(overview.Hash) != 32 {
-				t.Errorf("hash hex length = %d, want 32", len(overview.Hash))
-			}
 
 			// 每个序列化条目都必须出现在目录列表里，且对象总数与拉平后的数量一致
 			// Every serialized entry must appear in the directory list and the object total must match the flattened count

@@ -32,6 +32,7 @@ const FilePreviewPanel: React.FC<{ file: UnpackedFile | null }> = ({file}) => {
     const [imageUrl, setImageUrl] = useState("");
     const [imageError, setImageError] = useState("");
     const [canModEdit, setCanModEdit] = useState(false);
+    const [unsupportedHint, setUnsupportedHint] = useState("");
     const [loading, setLoading] = useState(false);
     const [converting, setConverting] = useState("");
 
@@ -39,6 +40,7 @@ const FilePreviewPanel: React.FC<{ file: UnpackedFile | null }> = ({file}) => {
         setImageUrl("");
         setImageError("");
         setCanModEdit(false);
+        setUnsupportedHint("");
         if (!file) {
             setTargets([]);
             setPreview(null);
@@ -46,15 +48,17 @@ const FilePreviewPanel: React.FC<{ file: UnpackedFile | null }> = ({file}) => {
         }
         setLoading(true);
         try {
-            const [availableTargets, filePreview, editable] = await Promise.all([
+            const [availableTargets, filePreview, editable, hint] = await Promise.all([
                 ConvertService.Targets(file.absPath),
                 AppService.PreviewFile(file.absPath),
                 AppService.CanOpenInModEditor(file.absPath),
+                ConvertService.UnsupportedHint(file.absPath),
             ]);
             const sorted = sortTargets(availableTargets ?? []);
             setTargets(sorted);
             setPreview(filePreview);
             setCanModEdit(editable);
+            setUnsupportedHint(hint ?? "");
 
             // 可导出 PNG 的文件就是原生 Texture2D 或 Sprite，解码后直接渲染缩略图，
             // 解码失败（例如超出预览上限）时保留下方的字节预览并说明原因
@@ -172,6 +176,14 @@ const FilePreviewPanel: React.FC<{ file: UnpackedFile | null }> = ({file}) => {
                     },
                 ]}
             />
+
+            {unsupportedHint && (
+                <Alert
+                    showIcon
+                    type="warning"
+                    title={t(`FilePreviewPanel.unsupported_${unsupportedHint}`)}
+                />
+            )}
 
             {meshGltfHint && (
                 <Alert
