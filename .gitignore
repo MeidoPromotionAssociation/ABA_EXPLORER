@@ -75,3 +75,4 @@ build/windows/nsis/wails_tools.nsh
 /build/darwin
 AGENTS.md
 CLAUDE.md
+*.pyc

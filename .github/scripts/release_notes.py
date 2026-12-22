@@ -5,12 +5,14 @@ Generate the GitHub Release body
 
 读取 .github/scripts/release-template.md，把模板中的占位符替换为本次发布的实际内容：
 {{CHANGES}} 替换为两个 tag 之间的提交列表（带 commit 链接），{{TAG}} / {{PREV_TAG}}
-替换为版本号，{{COMPARE_URL}} 替换为 changelog 对比链接
+替换为版本号，{{COMPARE_URL}} 替换为 changelog 对比链接；{{#if v1.4.0}}...{{/if}}
+是版本专属区块，只在本次 tag 匹配时保留内容（可用逗号写多个 tag）
 
 Reads .github/scripts/release-template.md and replaces the placeholders with the content of
 this release: {{CHANGES}} becomes the commit list between two tags (with commit links),
 {{TAG}} / {{PREV_TAG}} become the version numbers, and {{COMPARE_URL}} becomes the
-changelog comparison link
+changelog comparison link; {{#if v1.4.0}}...{{/if}} marks a tag-specific block that is kept
+only when the released tag matches (multiple tags may be comma-separated)
 
 本地预览：
   python3 .github/scripts/release_notes.py --tag v0.0.3
@@ -32,6 +34,10 @@ RECORD_SEP = "\x1e"
 # square brackets would break the link syntax
 LINK_TEXT_ESCAPE = re.compile(r"([\[\]])")
 
+# 模板中的版本专属区块：{{#if v1.4.0}}...{{/if}}，只在本次发布的 tag 匹配时保留内容
+# Tag-specific blocks in the template: {{#if v1.4.0}}...{{/if}}, kept only when the released tag matches
+CONDITIONAL_BLOCK = re.compile(r"\{\{#if\s+([^}]+?)\s*\}\}(.*?)\{\{/if\}\}", re.DOTALL)
+
 # 从远端地址里取出 owner/repo，同时兼容 ssh 和 https 两种写法
 # Extract owner/repo from the remote URL, accepting both the ssh and the https form
 REMOTE_PATTERN = re.compile(r"[:/]([^/:]+/[^/]+?)(?:\.git)?$")
@@ -52,6 +58,20 @@ def git(*args: str) -> str:
     if result.returncode != 0:
         return ""
     return result.stdout.strip()
+
+def render_conditional_blocks(template: str, tag: str) -> str:
+    """渲染模板里的版本专属区块，tag 不在条件列表里的区块整体丢弃
+
+    Render tag-specific blocks in the template, dropping each block whose condition does not match the released tag
+    """
+    released = tag.strip().lower()
+
+    def replace(match: re.Match) -> str:
+        candidates = {item.strip().lower() for item in match.group(1).split(",")}
+        return match.group(2) if released in candidates else ""
+
+    return CONDITIONAL_BLOCK.sub(replace, template)
+
 
 def resolve_repo() -> str:
     """从 origin 远端地址推导 owner/repo，推导不出来时返回空字符串
@@ -132,7 +152,7 @@ def main() -> int:
         print(f"failed to read template: {err}", file=sys.stderr)
         return 1
 
-    body = template
+    body = render_conditional_blocks(template, args.tag)
     for placeholder, value in (
         ("{{CHANGES}}", build_changes(repo, args.tag, prev_tag)),
         ("{{COMPARE_URL}}", build_compare_url(repo, args.tag, prev_tag)),

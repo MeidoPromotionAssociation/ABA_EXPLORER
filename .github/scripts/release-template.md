@@ -9,6 +9,10 @@ Please read the [repository homepage](https://github.com/MeidoPromotionAssociati
 
 # What's Changed
 
+{{#if v1.4.0}}
+> **Note**: v1.4.0 changes the file extensions of unpacked assets. See the [MeidoSerialization v2.6.0 release notes](https://github.com/MeidoPromotionAssociation/MeidoSerialization/releases/tag/v2.6.0) for details.
+
+{{/if}}
 {{CHANGES}}
 
 # Disclaimer
@@ -29,6 +33,10 @@ By downloading this software, you agree to read, accept and abide by this [Discl
 
 # 更改
 
+{{#if v1.4.0}}
+> **注意**：v1.4.0 更改了解包文件的后缀名，详情请参考 [MeidoSerialization v2.6.0 更新说明](https://github.com/MeidoPromotionAssociation/MeidoSerialization/releases/tag/v2.6.0)。
+
+{{/if}}
 {{CHANGES}}
 
 # 免责声明
@@ -50,6 +58,10 @@ By downloading this software, you agree to read, accept and abide by this [Discl
 
 # 変更点
 
+{{#if v1.4.0}}
+> **お知らせ**：v1.4.0 でアンパックされたファイルの拡張子が変更されました。詳細は [MeidoSerialization v2.6.0 の更新情報](https://github.com/MeidoPromotionAssociation/MeidoSerialization/releases/tag/v2.6.0) を参照してください。
+
+{{/if}}
 {{CHANGES}}
 
 # 免責事項
