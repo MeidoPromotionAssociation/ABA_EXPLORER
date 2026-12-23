@@ -6,6 +6,7 @@ Please read the [repository homepage](https://github.com/MeidoPromotionAssociati
 - `aba-explorer-amd64-installer.exe` — Windows installer (amd64). It associates `.aba` and `.ct` in the file manager (they get their own icons and open on a double click), registers the `aba-explorer://` protocol so other programs can hand files over, and installs WebView2 when it is missing. Choose this one if you also use KCES MOD EDITOR, because handing files between the two goes through those protocols
 - `aba-explorer.exe` — portable build for Windows (amd64). No installation, no file associations and no protocol registration. Requires WebView2, which Windows 11 already ships with
 - `aba-explorer-linux-amd64` — Linux (amd64). Requires the GTK4 and WebKitGTK 6.0 runtime libraries
+- `aba-explorer-linux-arm64` — Linux (arm64). Requires the GTK4 and WebKitGTK 6.0 runtime libraries
 
 # What's Changed
 
@@ -30,6 +31,7 @@ By downloading this software, you agree to read, accept and abide by this [Discl
 - `aba-explorer-amd64-installer.exe` — Windows 安装版（amd64）。会在文件管理器中关联 `.aba` 与 `.ct`（以各自的图标显示，双击即可打开），注册 `aba-explorer://` 协议以便其他程序转交文件，并在缺少 WebView2 时自动安装。如果您同时使用 KCES MOD EDITOR，请选这个，两者互相转交文件走的就是这些协议
 - `aba-explorer.exe` — Windows 便携版（amd64）。无需安装，不关联文件类型，也不注册协议。需要 WebView2，Windows 11 已自带
 - `aba-explorer-linux-amd64` — Linux（amd64）。需要 GTK4 与 WebKitGTK 6.0 运行库
+- `aba-explorer-linux-arm64` — Linux（arm64）。需要 GTK4 与 WebKitGTK 6.0 运行库
 
 # 更改
 
@@ -55,6 +57,7 @@ By downloading this software, you agree to read, accept and abide by this [Discl
 - `aba-explorer-amd64-installer.exe` — Windows インストーラー版（amd64）。ファイルマネージャーで `.aba` と `.ct` を関連付け（それぞれのアイコンで表示され、ダブルクリックで開けます）、`aba-explorer://` プロトコルを登録して他のプログラムからファイルを引き渡せるようにし、WebView2 が無い場合は自動でインストールします。KCES MOD EDITOR も併用する場合はこちらをお選びください。両者の間でファイルを引き渡す仕組みがこれらのプロトコルです
 - `aba-explorer.exe` — Windows ポータブル版（amd64）。インストール不要で、ファイル関連付けもプロトコル登録も行いません。WebView2 が必要です（Windows 11 には標準で含まれています）
 - `aba-explorer-linux-amd64` — Linux（amd64）。GTK4 と WebKitGTK 6.0 のランタイムライブラリが必要です
+- `aba-explorer-linux-arm64` — Linux（arm64）。GTK4 と WebKitGTK 6.0 のランタイムライブラリが必要です
 
 # 変更点
 
