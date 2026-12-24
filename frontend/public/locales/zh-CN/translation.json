@@ -43,6 +43,7 @@
     "json": "JSON",
     "png": "PNG",
     "glb": "glTF(glb)",
+    "model": "Model + MMesh",
     "audio": "音频",
     "csv": "CSV"
   },
@@ -285,6 +286,7 @@
     "result_file": "文件",
     "result_status": "状态",
     "result_detail": "详情",
+    "model_output_detail": "{{dir}}（.model + .mmesh）",
     "ok": "成功",
     "failed": "失败"
   },
@@ -298,6 +300,7 @@
     "no_targets": "这个文件没有可用的转换目标",
     "unsupported_com3d2_tex": "这是 COM3D2 的 TEX 文件，本应用不支持转换",
     "converted": "已写出 {{name}}",
+    "converted_model": "已将 .model 与 .mmesh 写出到 {{dir}}",
     "no_preview": "无法预览这个文件",
     "binary_content": "二进制内容，用上面的转换按钮导出为可读格式后查看",
     "image_failed": "图片解码失败：{{reason}}",
@@ -305,6 +308,7 @@
     "mesh_hint_title": "建议改用 Model 转换",
     "mesh_hint_body": "Mesh 只包含几何体，直接转换为 glb 得到的文件不完整（缺少骨架、层级等信息）。需要完整模型时，请改为转换对应的 Model 文件。",
     "gltf_tooltip": "转换为 glTF 时请对 .model 文件执行转换，它会一并处理所引用的 .mmesh；直接转换独立的 .mmesh 得到的文件不完整，缺少骨架、蒙皮权重、变形目标与材质名。",
+    "model_tooltip": "会将 .glb / .gltf 转换回 .model 与 .mmesh 并写出到当前文件所在目录。文件名优先使用导出时保存在 kcesModel extras 中的记录，否则按输入文件名小写派生。",
     "blender_tooltip": "在 Blender 中使用 glb 时也有一些注意事项，请参阅 MeidoSerialization 文档。",
     "sprite_tooltip": "Sprite 不存储像素，PNG 导出是单向的。要修改 Sprite 的外观，请编辑它引用的 Texture2D 后重新打包，并保持文件名与像素尺寸不变。",
     "doc_link": "查看 MeidoSerialization 文档"

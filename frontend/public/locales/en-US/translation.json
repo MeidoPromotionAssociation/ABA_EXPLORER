@@ -43,6 +43,7 @@
     "json": "JSON",
     "png": "PNG",
     "glb": "glTF(glb)",
+    "model": "Model + MMesh",
     "audio": "Audio",
     "csv": "CSV"
   },
@@ -285,6 +286,7 @@
     "result_file": "File",
     "result_status": "Status",
     "result_detail": "Detail",
+    "model_output_detail": "{{dir}} (.model + .mmesh)",
     "ok": "OK",
     "failed": "Failed"
   },
@@ -298,6 +300,7 @@
     "no_targets": "This file has no available conversion target",
     "unsupported_com3d2_tex": "This is a COM3D2 TEX file, which this app does not support",
     "converted": "Wrote {{name}}",
+    "converted_model": "Wrote .model and .mmesh into {{dir}}",
     "no_preview": "This file cannot be previewed",
     "binary_content": "Binary content. Use a conversion button above to export it into a readable format.",
     "image_failed": "Decoding the image failed: {{reason}}",
@@ -305,6 +308,7 @@
     "mesh_hint_title": "Convert the Model instead",
     "mesh_hint_body": "A Mesh carries geometry only, so converting it directly to glb produces an incomplete file (no skeleton or hierarchy). Convert the matching Model file when you need the full model.",
     "gltf_tooltip": "Convert the .model file, which also handles the .mmesh it references. Converting a standalone .mmesh directly produces an incomplete file without the skeleton, skinning weights, morph targets, or material names.",
+    "model_tooltip": "Converts .glb / .gltf back into .model and .mmesh in the current file's directory. Output names come from the kcesModel extras saved on export when present, or otherwise from the lowercased input file name.",
     "blender_tooltip": "There are also a few things to watch out for when using the glb in Blender; see the MeidoSerialization documentation.",
     "sprite_tooltip": "A Sprite stores no pixels, so the PNG export is one-way. To change how a Sprite looks, edit the Texture2D it resolves to and repack, keeping both the file name and the pixel dimensions.",
     "doc_link": "See the MeidoSerialization docs"

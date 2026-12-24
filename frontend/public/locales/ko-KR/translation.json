@@ -43,6 +43,7 @@
     "json": "JSON",
     "png": "PNG",
     "glb": "glTF(glb)",
+    "model": "Model + MMesh",
     "audio": "오디오",
     "csv": "CSV"
   },
@@ -285,6 +286,7 @@
     "result_file": "파일",
     "result_status": "상태",
     "result_detail": "세부 정보",
+    "model_output_detail": "{{dir}} (.model + .mmesh)",
     "ok": "성공",
     "failed": "실패"
   },
@@ -298,6 +300,7 @@
     "no_targets": "이 파일에는 사용할 수 있는 변환 대상이 없습니다",
     "unsupported_com3d2_tex": "COM3D2 TEX 파일입니다. 이 앱에서는 지원하지 않습니다",
     "converted": "{{name}}을 저장했습니다",
+    "converted_model": "{{dir}}에 .model과 .mmesh를 저장했습니다",
     "no_preview": "이 파일은 미리 볼 수 없습니다",
     "binary_content": "바이너리 내용입니다. 위의 변환 버튼으로 읽을 수 있는 형식으로 내보낸 뒤 확인하세요",
     "image_failed": "이미지 디코딩에 실패했습니다: {{reason}}",
@@ -305,6 +308,7 @@
     "mesh_hint_title": "Model 변환을 권장합니다",
     "mesh_hint_body": "Mesh는 지오메트리만 포함하므로 glb로 직접 변환하면 파일이 완전하지 않습니다(스켈레톤과 계층 정보 누락). 완전한 모델이 필요하면 대응하는 Model 파일을 변환하세요.",
     "gltf_tooltip": "glTF로 변환할 때는 .model 파일을 변환하세요. 참조하는 .mmesh도 함께 처리됩니다. 단독 .mmesh를 직접 변환하면 스켈레톤, 스키닝 가중치, 모프 타깃, 머티리얼 이름이 빠진 불완전한 파일이 됩니다.",
+    "model_tooltip": ".glb / .gltf를 .model과 .mmesh로 변환해 입력 파일과 같은 디렉터리에 저장합니다. 파일 이름은 내보내기 시 저장된 kcesModel extras를 우선 사용하며, 없으면 입력 파일 이름의 소문자로 생성합니다.",
     "blender_tooltip": "Blender에서 glb를 사용할 때도 몇 가지 주의할 점이 있습니다. MeidoSerialization 문서를 참고하세요.",
     "sprite_tooltip": "Sprite는 픽셀을 저장하지 않으므로 PNG 내보내기는 단방향입니다. Sprite의 모양을 바꾸려면 참조하는 Texture2D를 편집한 뒤 다시 패킹하고, 파일 이름과 픽셀 크기는 그대로 유지하세요.",
     "doc_link": "MeidoSerialization 문서 보기"

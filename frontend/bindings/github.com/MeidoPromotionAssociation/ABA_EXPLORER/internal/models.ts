@@ -648,12 +648,12 @@ export class ConvertOutcome {
  */
 export class ConvertTarget {
     /**
-     * 目标键：json/png/glb/audio/csv / Target key: json/png/glb/audio/csv
+     * 目标键：json/png/glb/model/audio/csv / Target key: json/png/glb/model/audio/csv
      */
     "key": string;
 
     /**
-     * 输出扩展名，audio 在转换时探测所以为空 / Output extension, empty for audio which is detected at conversion time
+     * 输出扩展名，audio 与 model 为空（audio 在转换时探测，model 输出目录内的 .model 与 .mmesh） / Output extension, empty for audio (detected at conversion time) and model (writes .model and .mmesh into a directory)
      */
     "ext": string;
 

@@ -9,9 +9,11 @@ import (
 	"testing"
 
 	serializationCRC3D3 "github.com/MeidoPromotionAssociation/MeidoSerialization/v2/serialization/CRC3D3"
+	serializationKCES "github.com/MeidoPromotionAssociation/MeidoSerialization/v2/serialization/KCES"
 	"github.com/MeidoPromotionAssociation/MeidoSerialization/v2/serialization/KCES/aba"
 	"github.com/MeidoPromotionAssociation/MeidoSerialization/v2/serialization/KCES/msgpack"
 	CRC3D3Service "github.com/MeidoPromotionAssociation/MeidoSerialization/v2/service/CRC3D3"
+	KCESService "github.com/MeidoPromotionAssociation/MeidoSerialization/v2/service/KCES"
 )
 
 // sampleNeimpTable 构造一张与游戏表格同形的 .neimp 值树：字符串键的映射，值是行数组
@@ -285,4 +287,200 @@ func TestCom3D2TexIsReportedUnsupported(t *testing.T) {
 	if hint := service.UnsupportedHint(nativeTex); hint != "" {
 		t.Errorf("UnsupportedHint(KCES native .tex) = %q, want empty", hint)
 	}
+}
+
+// writeGltfSample 先写出最小合法 .model 与 .mmesh，再经 ModelService 导出为 .glb 或 .gltf 测试样本
+// writeGltfSample writes a minimal valid .model and .mmesh pair and exports it through ModelService as a .glb or .gltf sample
+func writeGltfSample(t *testing.T, dir string, stem string, format string) string {
+	t.Helper()
+	sourceDir := t.TempDir()
+	fileName := stem + ".model"
+	meshFileName := stem + ".mmesh"
+	modelName := stem + "_root"
+	materialName := stem + "_mat"
+
+	model := serializationKCES.NewModel()
+	model.FileName = &fileName
+	model.MeshFileName = &meshFileName
+	model.ModelName = &modelName
+	model.TransData = []*serializationKCES.TransData{
+		{
+			Name:     &modelName,
+			ParentNo: -1,
+			Rot:      serializationKCES.Vector4{W: 1},
+			Scale:    serializationKCES.Vector3{X: 1, Y: 1, Z: 1},
+		},
+	}
+	model.BoneNames = []*string{&modelName}
+	model.MaterialFileName = []*string{&materialName}
+
+	geometry := &aba.MeshGeometry{
+		Name:        modelName,
+		Positions:   [][3]float32{{0, 0, 0}, {1, 0, 0}, {0, 1, 0}},
+		Normals:     [][3]float32{{0, 0, 1}, {0, 0, 1}, {0, 0, 1}},
+		SkinCounts:  []uint8{1, 1, 1},
+		SkinIndices: []uint32{0, 0, 0},
+		SkinWeights: []float32{1, 1, 1},
+		BindPoses:   [][16]float32{{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}},
+		Primitives:  []aba.MeshPrimitive{{Mode: aba.MeshPrimitiveModeTriangles, Indices: []uint32{0, 1, 2}}},
+	}
+
+	meshObject, err := aba.NewNativeMeshObject(meshFileName, geometry)
+	if err != nil {
+		t.Fatalf("build native mesh sample: %v", err)
+	}
+	meshBytes, err := aba.WriteMMesh(meshObject)
+	if err != nil {
+		t.Fatalf("encode native mesh sample: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(sourceDir, meshFileName), meshBytes, 0644); err != nil {
+		t.Fatalf("write native mesh sample: %v", err)
+	}
+	modelBytes, err := serializationKCES.EncodeModel(model)
+	if err != nil {
+		t.Fatalf("encode model sample: %v", err)
+	}
+	modelPath := filepath.Join(sourceDir, fileName)
+	if err := os.WriteFile(modelPath, modelBytes, 0644); err != nil {
+		t.Fatalf("write model sample: %v", err)
+	}
+
+	outPath := filepath.Join(dir, stem+"."+format)
+	if err := (&KCESService.ModelService{}).ConvertModelToGLTF(context.Background(), modelPath, outPath, format, maxConvertOutputBytes); err != nil {
+		t.Fatalf("export %s sample: %v", format, err)
+	}
+	return outPath
+}
+
+// assertValidModelAndMesh 验证输出目录里的 .model 与 .mmesh 都能解码且关键信息完整
+// assertValidModelAndMesh checks both .model and .mmesh in outputDir decode cleanly with the expected fields
+func assertValidModelAndMesh(t *testing.T, outputDir string, stem string) {
+	t.Helper()
+	modelPath := filepath.Join(outputDir, stem+".model")
+	meshPath := filepath.Join(outputDir, stem+".mmesh")
+
+	modelData, err := os.ReadFile(modelPath)
+	if err != nil {
+		t.Fatalf("read converted model %q: %v", modelPath, err)
+	}
+	model, err := serializationKCES.DecodeModel(modelData)
+	if err != nil {
+		t.Fatalf("decode converted model %q: %v", modelPath, err)
+	}
+	if model.FileName == nil || *model.FileName != stem+".model" {
+		t.Errorf("model.FileName = %v, want %q", model.FileName, stem+".model")
+	}
+	if model.MeshFileName == nil || *model.MeshFileName != stem+".mmesh" {
+		t.Errorf("model.MeshFileName = %v, want %q", model.MeshFileName, stem+".mmesh")
+	}
+	if model.ModelName == nil || *model.ModelName != stem+"_root" {
+		t.Errorf("model.ModelName = %v, want %q", model.ModelName, stem+"_root")
+	}
+	if len(model.MaterialFileName) != 1 || *model.MaterialFileName[0] != stem+"_mat" {
+		t.Errorf("model.MaterialFileName = %+v, want [%q]", model.MaterialFileName, stem+"_mat")
+	}
+
+	meshData, err := os.ReadFile(meshPath)
+	if err != nil {
+		t.Fatalf("read converted mesh %q: %v", meshPath, err)
+	}
+	meshObject, err := aba.ReadMMesh(meshData)
+	if err != nil {
+		t.Fatalf("read native mesh %q: %v", meshPath, err)
+	}
+	geometry, err := meshObject.DecodeMeshGeometry()
+	if err != nil {
+		t.Fatalf("decode native mesh %q: %v", meshPath, err)
+	}
+	if len(geometry.Positions) != 3 {
+		t.Errorf("mesh vertex count = %d, want 3", len(geometry.Positions))
+	}
+	if len(geometry.Primitives) != 1 || len(geometry.Primitives[0].Indices) != 3 {
+		t.Errorf("mesh primitives = %+v, want 1 triangle", geometry.Primitives)
+	}
+}
+
+// TestGltfTargets 检查 .glb 与 .gltf 只给出 model 目标，不会串到 glb 或 json 目标
+// TestGltfTargets checks .glb and .gltf offer the model target only and never leak into glb or json
+func TestGltfTargets(t *testing.T) {
+	service := NewConvertService()
+	dir := t.TempDir()
+
+	for _, name := range []string{"dress.glb", "dress.gltf", "DRESS.GLB", "DRESS.GLTF"} {
+		targets := service.Targets(filepath.Join(dir, name))
+		if len(targets) != 1 || targets[0].Key != targetModel || targets[0].Ext != "" {
+			t.Errorf("Targets(%q) = %+v, want a single model target", name, targets)
+		}
+	}
+}
+
+// TestGltfConvertToModel 检查 .glb 与 .gltf 都能转换回 .model 与 .mmesh，覆盖默认同目录与指定输出目录两种方式
+// TestGltfConvertToModel checks both .glb and .gltf convert back into .model and .mmesh both next to the input and in an explicit output directory
+func TestGltfConvertToModel(t *testing.T) {
+	service := NewConvertService()
+
+	for _, format := range []string{"glb", "gltf"} {
+		t.Run(format+"_default_dir", func(t *testing.T) {
+			workDir := t.TempDir()
+			stem := "sample_" + format
+			inputPath := writeGltfSample(t, workDir, stem, format)
+
+			written, err := service.Convert(context.Background(), inputPath, targetModel, "")
+			if err != nil {
+				t.Fatalf("Convert(%q, model, \"\"): %v", inputPath, err)
+			}
+			if written != workDir {
+				t.Errorf("Convert output = %q, want %q", written, workDir)
+			}
+			assertValidModelAndMesh(t, workDir, stem)
+		})
+
+		t.Run(format+"_custom_dir", func(t *testing.T) {
+			inputDir := t.TempDir()
+			outDir := filepath.Join(t.TempDir(), "out")
+			stem := "custom_" + format
+			inputPath := writeGltfSample(t, inputDir, stem, format)
+
+			written, err := service.Convert(context.Background(), inputPath, targetModel, outDir)
+			if err != nil {
+				t.Fatalf("Convert(%q, model, %q): %v", inputPath, outDir, err)
+			}
+			if written != outDir {
+				t.Errorf("Convert output = %q, want %q", written, outDir)
+			}
+			assertValidModelAndMesh(t, outDir, stem)
+		})
+	}
+}
+
+// TestGltfConvertBatch 检查批量把 .glb 与 .gltf 转换回 .model 与 .mmesh 到同一输出目录，且混入非 glTF 文件不会中断其余文件
+// TestGltfConvertBatch checks batch conversion of .glb and .gltf into one output directory and keeps going when a non-glTF file is mixed in
+func TestGltfConvertBatch(t *testing.T) {
+	inputDir := t.TempDir()
+	glbPath := writeGltfSample(t, inputDir, "outfit_a", "glb")
+	gltfPath := writeGltfSample(t, inputDir, "outfit_b", "gltf")
+	otherPath := filepath.Join(inputDir, "ignore.nei")
+	if err := os.WriteFile(otherPath, []byte("not gltf"), 0644); err != nil {
+		t.Fatalf("write non-gltf file: %v", err)
+	}
+	outDir := t.TempDir()
+
+	outcomes, err := NewConvertService().ConvertBatch(context.Background(), []string{glbPath, otherPath, gltfPath}, targetModel, outDir)
+	if err != nil {
+		t.Fatalf("ConvertBatch: %v", err)
+	}
+	if len(outcomes) != 3 {
+		t.Fatalf("ConvertBatch returned %d outcomes, want 3", len(outcomes))
+	}
+	if outcomes[0].Error != "" || outcomes[0].OutputPath != outDir {
+		t.Errorf("outcome[0] (.glb) = %+v, want output %q without error", outcomes[0], outDir)
+	}
+	if outcomes[1].Error == "" || outcomes[1].OutputPath != "" {
+		t.Errorf("outcome[1] (.nei) = %+v, want an error", outcomes[1])
+	}
+	if outcomes[2].Error != "" || outcomes[2].OutputPath != outDir {
+		t.Errorf("outcome[2] (.gltf) = %+v, want output %q without error", outcomes[2], outDir)
+	}
+	assertValidModelAndMesh(t, outDir, "outfit_a")
+	assertValidModelAndMesh(t, outDir, "outfit_b")
 }

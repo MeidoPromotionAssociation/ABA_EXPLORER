@@ -76,6 +76,16 @@ export function isCtPath(path: string): boolean {
     return path.toLowerCase().endsWith(".ct");
 }
 
+// 3D 模型转换输入扩展名，拖入窗口时打开其所在目录并定位该文件以转回 .model + .mmesh
+// 3D model input extensions; dropping one onto the window opens its directory and focuses it for conversion back to .model + .mmesh
+export const GltfExtensions = [".glb", ".gltf"];
+
+/** isGltfPath 判断路径是否为 glTF 或 GLB 文件 */
+export function isGltfPath(path: string): boolean {
+    const lower = path.toLowerCase();
+    return GltfExtensions.some((ext) => lower.endsWith(ext));
+}
+
 // Unity 对象类型的 Tag 配色，键为 MeidoSerialization 报告的类型名
 // Tag colors for Unity object types keyed by the type name MeidoSerialization reports
 export const TypeColors: Record<string, string> = {
@@ -98,10 +108,12 @@ export function typeColor(typeName: string): string | undefined {
 }
 
 // 转换目标的展示顺序，Convert 服务返回的目标按此排序
-// 3D 资源只提供 glb（展示为 glTF(glb)），不再单列 glTF
+// 3D 资源导出只提供 glb（展示为 glTF(glb)），不再单列 glTF；
+// model 目标用于把 .glb 与 .gltf 转换回 .model + .mmesh
 // Display order for conversion targets returned by the Convert service
-// 3D assets only offer glb (shown as glTF(glb)), so glTF is no longer listed on its own
-export const TargetOrder = ["json", "png", "glb", "audio", "csv"];
+// 3D exports only offer glb (shown as glTF(glb)), so glTF is not listed on its own;
+// the model target converts .glb and .gltf back into .model + .mmesh
+export const TargetOrder = ["json", "png", "glb", "model", "audio", "csv"];
 
 /** sortTargets 按展示顺序排列转换目标键 */
 export function sortTargets<T extends { key: string }>(targets: T[]): T[] {

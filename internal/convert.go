@@ -19,14 +19,17 @@ import (
 const maxConvertOutputBytes int64 = 10 << 30
 
 // 转换目标键，前端按键选择目标格式并做 i18n / Conversion target keys the frontend selects by and localizes
-// 3D 资源只保留 glb：glTF 的文本形态（.gltf 与外部 .bin）在多文件与贴图引用上更容易出问题，
-// 二进制的 glb 是自包含单文件，前端把它显示为 glTF(glb)
-// Only glb remains for 3D assets: the textual glTF form (a .gltf plus external .bin) is more error prone around multiple files and texture references,
-// while binary glb is a self-contained single file, shown in the frontend as glTF(glb)
+// 3D 资源导出只保留 glb：glTF 的文本形态（.gltf 与外部 .bin）在多文件与贴图引用上更容易出问题，
+// 二进制的 glb 是自包含单文件，前端把它显示为 glTF(glb)；
+// 反向转换回 .model 与 .mmesh 时同时接受 .glb 与 .gltf，目标键为 model
+// Only glb remains for 3D exports: the textual glTF form (a .gltf plus external .bin) is more error prone around multiple files and texture references,
+// while binary glb is a self-contained single file, shown in the frontend as glTF(glb);
+// converting back to .model and .mmesh accepts both .glb and .gltf under the model target key
 const (
 	targetJson  = "json"
 	targetPng   = "png"
 	targetGlb   = "glb"
+	targetModel = "model"
 	targetAudio = "audio"
 	targetCsv   = "csv"
 )
@@ -56,8 +59,8 @@ func NewConvertService() *ConvertService {
 
 // ConvertTarget 是一个文件可用的转换目标 / ConvertTarget is one available conversion target for a file
 type ConvertTarget struct {
-	Key string `json:"key"` // 目标键：json/png/glb/audio/csv / Target key: json/png/glb/audio/csv
-	Ext string `json:"ext"` // 输出扩展名，audio 在转换时探测所以为空 / Output extension, empty for audio which is detected at conversion time
+	Key string `json:"key"` // 目标键：json/png/glb/model/audio/csv / Target key: json/png/glb/model/audio/csv
+	Ext string `json:"ext"` // 输出扩展名，audio 与 model 为空（audio 在转换时探测，model 输出目录内的 .model 与 .mmesh） / Output extension, empty for audio (detected at conversion time) and model (writes .model and .mmesh into a directory)
 }
 
 // ConvertOutcome 是一个文件的转换结果 / ConvertOutcome is the conversion result of one file
@@ -77,6 +80,9 @@ func (s *ConvertService) Targets(path string) []ConvertTarget {
 	}
 	if KCESService.IsKCESNativeMeshFile(path) || KCESService.IsKCESNativeAnimationClipFile(path) || KCESService.IsKCESModelFile(path) {
 		targets = append(targets, ConvertTarget{Key: targetGlb, Ext: ".glb"})
+	}
+	if KCESService.IsKCESGLTFFile(path) {
+		targets = append(targets, ConvertTarget{Key: targetModel})
 	}
 	if KCESService.IsKCESNativeAudioClipFile(path) {
 		targets = append(targets, ConvertTarget{Key: targetAudio})
@@ -185,7 +191,9 @@ func (s *ConvertService) convertToJson(ctx context.Context, path string, outPath
 }
 
 // Convert 按目标键转换单个文件，outPath 为空时按目标的默认命名写到输入文件旁
+// 对于 model 目标，outPath 表示输出目录（为空时写到输入文件所在目录），并返回该目录
 // Convert converts one file for a target key and writes next to the input using the target's default naming when outPath is empty
+// For the model target, outPath is the output directory (defaulting to the input file's directory) and that directory is returned
 func (s *ConvertService) Convert(ctx context.Context, path string, target string, outPath string) (string, error) {
 	outPath = strings.TrimSpace(outPath)
 	// COM3D2 TEX 不支持任何目标，批量转换里也要给出明确原因而不是按目标逐个报解析失败
@@ -204,6 +212,8 @@ func (s *ConvertService) Convert(ctx context.Context, path string, target string
 			outPath = KCESService.NativeUnityMediaBasePath(path) + ".glb"
 		}
 		return outPath, s.convertToGltf(ctx, path, outPath)
+	case targetModel:
+		return s.convertFromGltf(ctx, path, outPath)
 	case targetAudio:
 		return s.convertAudio(ctx, path, outPath)
 	case targetCsv:
@@ -263,6 +273,11 @@ func batchOutputPath(outDir string, inputPath string, target string) string {
 	if target == targetJson {
 		return filepath.Join(outDir, filepath.Base(inputPath)+".json")
 	}
+	if target == targetModel {
+		// glTF/GLB 转 Model 会同时写出 .model 与 .mmesh，输出位置是目标目录本身
+		// Converting glTF/GLB to Model writes both .model and .mmesh, so the destination is the output directory itself
+		return outDir
+	}
 	stem := filepath.Base(KCESService.NativeUnityMediaBasePath(inputPath))
 	if target == targetAudio {
 		// 音频扩展名要等探测结果，先给出无扩展名的基名，convertAudio 会补齐
@@ -299,6 +314,23 @@ func (s *ConvertService) convertToGltf(ctx context.Context, path string, outPath
 	default:
 		return fmt.Errorf("not a KCES Model, native Mesh, or native AnimationClip file: %s", path)
 	}
+}
+
+// convertFromGltf 把 glTF 或 GLB 转换回 .model 与 .mmesh 并写入输出目录
+// outDir 为空时写到输入文件所在目录，与 MeidoSerialization CLI 的 gltf2model 默认行为一致
+// convertFromGltf converts a glTF or GLB back into .model and .mmesh written to the output directory
+// An empty outDir writes next to the input file, matching MeidoSerialization CLI's gltf2model default
+func (s *ConvertService) convertFromGltf(ctx context.Context, path string, outDir string) (string, error) {
+	if !KCESService.IsKCESGLTFFile(path) {
+		return "", fmt.Errorf("not a glTF or GLB file: %s", path)
+	}
+	if outDir == "" {
+		outDir = filepath.Dir(path)
+	}
+	if err := s.model.ConvertGLTFToModel(ctx, path, outDir, maxConvertOutputBytes); err != nil {
+		return "", err
+	}
+	return outDir, nil
 }
 
 // convertAudio 无损提取 AudioClip 的内联编码载荷，输出扩展名由载荷探测决定

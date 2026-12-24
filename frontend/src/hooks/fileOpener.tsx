@@ -3,8 +3,18 @@ import {useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {App as AppService} from "../../bindings/github.com/MeidoPromotionAssociation/ABA_EXPLORER/internal";
 import {setContainerPath, setCtPath, setUnpackedDir} from "./workspace";
-import {AnyKcesFilter, ContainerFilter, CtFilter, isContainerPath, isCtPath} from "../utils/consts";
+import {AnyKcesFilter, ContainerFilter, CtFilter, isContainerPath, isCtPath, isGltfPath} from "../utils/consts";
 import {appMessage as message, describeError} from "../utils/feedback";
+
+/** parentDir 取文件路径所在的父目录，保留原始分隔符并兼容 Windows 盘符根目录 */
+function parentDir(path: string): string {
+    const trimmed = path.replace(/[\\/]+$/, "");
+    const index = Math.max(trimmed.lastIndexOf("\\"), trimmed.lastIndexOf("/"));
+    if (index < 0) return "";
+    if (index === 0) return trimmed[0];
+    if (index === 2 && trimmed[1] === ":") return trimmed.slice(0, 3);
+    return trimmed.slice(0, index);
+}
 
 /**
  * useFileOpener 统一处理"拿到一个路径后去哪个页面"
@@ -37,13 +47,21 @@ export function useFileOpener() {
             return;
         }
 
-        // 目录被拖进来时按解包目录处理
+        // 目录被拖进来时按解包目录处理；.glb/.gltf 文件则打开其所在目录并选中该文件以便转回 .model + .mmesh
         try {
             const info = await AppService.StatPath(path);
             if (info.isDir) {
                 setUnpackedDir(path);
                 navigate("/unpacked");
                 return;
+            }
+            if (info.exists && isGltfPath(path)) {
+                const dir = parentDir(path);
+                if (dir) {
+                    setUnpackedDir(dir);
+                    navigate("/unpacked", {state: {focusPath: path}});
+                    return;
+                }
             }
         } catch (error) {
             message.error(describeError(error));

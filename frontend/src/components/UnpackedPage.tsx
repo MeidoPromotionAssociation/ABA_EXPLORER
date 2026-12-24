@@ -1,8 +1,8 @@
-import React, {useCallback, useEffect, useMemo, useState} from "react";
+import React, {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {Button, Card, Checkbox, Dropdown, Input, Modal, Select, Skeleton, Space, Splitter, Table, Tag, Tooltip, Typography,} from "antd";
 import {DownOutlined, InboxOutlined, SwapOutlined} from "@ant-design/icons";
 import {useTranslation} from "react-i18next";
-import {useNavigate} from "react-router-dom";
+import {useLocation, useNavigate} from "react-router-dom";
 import {
     AbaExplorerService,
     App as AppService,
@@ -27,6 +27,11 @@ import {UnpackedFileTableWidthsKey} from "../utils/LocalStorageKeys";
 
 const {Text} = Typography;
 
+/** sameFilePath 忽略斜杠方向与大小写比较两个文件路径，用于拖入单文件后在列表中定位它 */
+function sameFilePath(left: string, right: string): boolean {
+    return left.replace(/\\/g, "/").toLowerCase() === right.replace(/\\/g, "/").toLowerCase();
+}
+
 /**
  * UnpackedPage 解包目录浏览与转换页
  * 解包产物按 Unity 类型分成一级目录（Texture2D、TextAsset、Mesh…），
@@ -35,6 +40,7 @@ const {Text} = Typography;
 const UnpackedPage: React.FC = () => {
     const {t} = useTranslation();
     const navigate = useNavigate();
+    const location = useLocation();
     const {unpackedDir} = useWorkspace();
     const [files, setFiles] = useState<UnpackedFile[]>([]);
     const [loading, setLoading] = useState(false);
@@ -48,25 +54,52 @@ const UnpackedPage: React.FC = () => {
     const [batchTarget, setBatchTarget] = useState<string>("json");
     const [converting, setConverting] = useState(false);
     const [outcomes, setOutcomes] = useState<ConvertOutcome[] | null>(null);
+    const pendingFocusRef = useRef<string>("");
+    const loadedDirRef = useRef<string>("");
 
     const load = useCallback(async () => {
         if (!unpackedDir) {
+            loadedDirRef.current = "";
             setFiles([]);
             return;
         }
         setLoading(true);
         try {
             const result = await AbaExplorerService.ListUnpackedDir(unpackedDir);
-            setFiles(result?.files ?? []);
+            const loaded = result?.files ?? [];
+            loadedDirRef.current = unpackedDir;
+            setFiles(loaded);
             setSelected(new Set());
-            setActivePath("");
+            const focusPath = pendingFocusRef.current;
+            const matched = focusPath ? loaded.find((file) => sameFilePath(file.absPath, focusPath)) : undefined;
+            pendingFocusRef.current = "";
+            setActivePath(matched ? matched.absPath : "");
         } catch (error) {
+            loadedDirRef.current = "";
             setFiles([]);
             message.error(describeError(error));
         } finally {
             setLoading(false);
         }
     }, [unpackedDir]);
+
+    useEffect(() => {
+        const focusPath = (location.state as { focusPath?: string } | null)?.focusPath;
+        if (!focusPath) return;
+        pendingFocusRef.current = focusPath;
+        // 如果目录未变化，load 不会重新触发：文件已在列表里就直接选中，否则刷新一次以收纳刚放入的文件
+        if (loadedDirRef.current === unpackedDir && unpackedDir) {
+            const matched = files.find((file) => sameFilePath(file.absPath, focusPath));
+            if (matched) {
+                pendingFocusRef.current = "";
+                setActivePath(matched.absPath);
+            } else {
+                void load();
+            }
+        }
+        // 只响应新的路由跳转事件（例如再次拖入文件）
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [location.key]);
 
     useEffect(() => {
         void load();
@@ -366,6 +399,10 @@ const UnpackedPage: React.FC = () => {
                             render: (_, row) =>
                                 row.error ? (
                                     <Text type="danger" style={{fontSize: 12}}>{row.error}</Text>
+                                ) : row.target === "model" ? (
+                                    <Text type="secondary" style={{fontSize: 12}}>
+                                        {t("UnpackedPage.model_output_detail", {dir: baseName(row.outputPath) || row.outputPath})}
+                                    </Text>
                                 ) : (
                                     <Text type="secondary" style={{fontSize: 12}}>{baseName(row.outputPath)}</Text>
                                 ),

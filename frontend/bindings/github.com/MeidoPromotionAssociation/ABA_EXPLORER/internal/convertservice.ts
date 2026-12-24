@@ -25,7 +25,9 @@ export function CanPreviewImage(path: string): $CancellablePromise<boolean> {
 
 /**
  * Convert 按目标键转换单个文件，outPath 为空时按目标的默认命名写到输入文件旁
+ * 对于 model 目标，outPath 表示输出目录（为空时写到输入文件所在目录），并返回该目录
  * Convert converts one file for a target key and writes next to the input using the target's default naming when outPath is empty
+ * For the model target, outPath is the output directory (defaulting to the input file's directory) and that directory is returned
  */
 export function Convert(path: string, target: string, outPath: string): $CancellablePromise<string> {
     return $Call.ByID(1061700150, path, target, outPath);

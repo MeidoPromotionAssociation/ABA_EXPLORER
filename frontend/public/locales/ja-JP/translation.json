@@ -43,6 +43,7 @@
     "json": "JSON",
     "png": "PNG",
     "glb": "glTF(glb)",
+    "model": "Model + MMesh",
     "audio": "音声",
     "csv": "CSV"
   },
@@ -285,6 +286,7 @@
     "result_file": "ファイル",
     "result_status": "状態",
     "result_detail": "詳細",
+    "model_output_detail": "{{dir}}（.model + .mmesh）",
     "ok": "成功",
     "failed": "失敗"
   },
@@ -298,6 +300,7 @@
     "no_targets": "このファイルに利用できる変換先はありません",
     "unsupported_com3d2_tex": "これは COM3D2 の TEX ファイルです。このアプリでは対応していません",
     "converted": "{{name}} を書き出しました",
+    "converted_model": "{{dir}} に .model と .mmesh を書き出しました",
     "no_preview": "このファイルはプレビューできません",
     "binary_content": "バイナリ内容です。上の変換ボタンで可読な形式に書き出してから確認してください",
     "image_failed": "画像のデコードに失敗しました：{{reason}}",
@@ -305,6 +308,7 @@
     "mesh_hint_title": "Model の変換を推奨します",
     "mesh_hint_body": "Mesh はジオメトリのみを含むため、直接 glb に変換すると完全なファイルになりません（スケルトンや階層が欠落します）。完全なモデルが必要な場合は、対応する Model ファイルを変換してください。",
     "gltf_tooltip": "glTF へ変換する際は .model ファイルを変換してください。参照している .mmesh も一緒に処理されます。単体の .mmesh を直接変換すると、スケルトン、スキニングウェイト、モーフターゲット、マテリアル名が欠落した不完全なファイルになります。",
+    "model_tooltip": ".glb / .gltf を .model と .mmesh に変換し、入力ファイルと同じディレクトリへ書き出します。ファイル名はエクスポート時に保存された kcesModel extras を優先し、無い場合は入力ファイル名の小文字から生成します。",
     "blender_tooltip": "Blender で glb を使う際にもいくつか注意点があります。MeidoSerialization の資料をご参照ください。",
     "sprite_tooltip": "Sprite はピクセルを保持しないため、PNG への書き出しは一方通行です。Sprite の見た目を変更するには、参照している Texture2D を編集して再パックしてください。ファイル名とピクセル寸法は変えないでください。",
     "doc_link": "MeidoSerialization のドキュメントを見る"

@@ -88,7 +88,11 @@ const FilePreviewPanel: React.FC<{ file: UnpackedFile | null }> = ({file}) => {
         setConverting(target.key);
         try {
             const written = await ConvertService.Convert(file.absPath, target.key, "");
-            message.success(t("FilePreviewPanel.converted", {name: baseName(written)}));
+            if (target.key === "model") {
+                message.success(t("FilePreviewPanel.converted_model", {dir: baseName(written) || written}));
+            } else {
+                message.success(t("FilePreviewPanel.converted", {name: baseName(written)}));
+            }
         } catch (error) {
             message.error(describeError(error));
         } finally {
@@ -138,6 +142,16 @@ const FilePreviewPanel: React.FC<{ file: UnpackedFile | null }> = ({file}) => {
     const gltfTooltip = (
         <div style={tooltipBodyStyle}>
             <span>{t("FilePreviewPanel.gltf_tooltip")}</span>
+            <span>{t("FilePreviewPanel.blender_tooltip")}</span>
+            {docLink("gltf")}
+        </div>
+    );
+
+    // model 按钮：把 glTF/GLB 转回 .model 与 .mmesh 到当前文件所在目录，并提示 Blender 导出注意事项
+    // The model button: convert glTF/GLB back into .model and .mmesh in the input file's directory, with Blender export caveats
+    const modelTooltip = (
+        <div style={tooltipBodyStyle}>
+            <span>{t("FilePreviewPanel.model_tooltip")}</span>
             <span>{t("FilePreviewPanel.blender_tooltip")}</span>
             {docLink("gltf")}
         </div>
@@ -221,6 +235,13 @@ const FilePreviewPanel: React.FC<{ file: UnpackedFile | null }> = ({file}) => {
                         if (target.key === "glb") {
                             return (
                                 <Tooltip key={target.key} styles={{root: {maxWidth: 380}}} title={gltfTooltip}>
+                                    {button}
+                                </Tooltip>
+                            );
+                        }
+                        if (target.key === "model") {
+                            return (
+                                <Tooltip key={target.key} styles={{root: {maxWidth: 380}}} title={modelTooltip}>
                                     {button}
                                 </Tooltip>
                             );
